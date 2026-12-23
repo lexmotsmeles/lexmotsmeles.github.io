@@ -207,6 +207,41 @@ a{color:var(--gold)}
 @media(max-width:760px){.end .wrap{grid-template-columns:1fr;text-align:center}.bubble::before{display:none}.bubble{margin:0 auto}}
 footer{padding:26px max(5vw,18px);text-align:center;color:#a99ad6;font-size:14px;border-top:1px solid rgba(255,201,74,.2);background:var(--night)}
 </style>
+<style>.nl{background:radial-gradient(ellipse at 50% 0%,rgba(109,40,217,.55),transparent 70%),var(--deep)}.nlbox{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,40px);border-radius:28px;background:linear-gradient(170deg,rgba(109,40,217,.5),rgba(20,8,50,.92));border:2px solid rgba(255,201,74,.55);box-shadow:0 18px 40px rgba(0,0,0,.4);text-align:center}.nlbox h2{margin-bottom:12px}.nlbox .lead{margin:0 auto 22px;max-width:560px;color:#e5dbff}.nlrow{display:flex;gap:10px;max-width:560px;margin:0 auto}.nlrow input[type=email]{flex:1;font:inherit;font-size:18px;padding:14px 18px;border-radius:999px;border:2px solid rgba(255,201,74,.6);background:#fff7e6;color:#1e0d4a}.nlrow input[type=email]:focus{outline:3px solid var(--gold);outline-offset:2px}.nlbtn{font:inherit;font-family:"Lilita One",Fredoka,sans-serif;font-size:20px;letter-spacing:.3px;padding:12px 26px;border:0;border-radius:999px;cursor:pointer;color:#3b1600;background:linear-gradient(180deg,#ffe08a,var(--gold) 45%,var(--gold2));box-shadow:0 4px 0 #a85d00,0 8px 18px rgba(0,0,0,.35)}.nlbtn:disabled{opacity:.6;cursor:wait}.nlok{display:flex;gap:10px;align-items:flex-start;text-align:left;max-width:560px;margin:16px auto 0;font-size:15px;color:#e5dbff}.nlok input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--gold)}.nlsmall{max-width:560px;margin:12px auto 0;font-size:13.5px;color:var(--muted);text-align:left}.nlask{max-width:560px;margin:0 auto 10px;font-weight:600;font-size:18px;color:var(--gold)}.nlhp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.nlmsg{margin:16px auto 0;max-width:560px;padding:12px 16px;border-radius:16px;font-weight:600;display:none}.nlmsg.ok{display:block;background:rgba(74,222,128,.15);border:2px solid #4ade80;color:#d1fae5}.nlmsg.err{display:block;background:rgba(248,113,113,.15);border:2px solid #f87171;color:#fee2e2}@media(max-width:600px){.nlrow{flex-direction:column}.nlbtn{width:100%}}</style>
+<section class="nl band" id="newsletter"><div class="wrap"><div class="nlbox">
+<h2>Construis ton astrolabe !</h2>
+<p class="lead">Reçois gratuitement le guide PDF du Professeur Lex pour fabriquer ton propre astrolabe, puis les nouvelles de LEX : nouveaux épisodes, nouveaux jeux, nouveaux guides.</p>
+<form id="nlform" action="https://4a80f1f9.sibforms.com/serve/MUIFAGHilhDYf1zqaW6TED4GIc7HkwTLrJF7nikJUgDSuGqBOnqgk404Gq8qN2iXQEF0_b_TaxjlfjRI8AFaJ1eDiwvMO6aUcLnZ3i8Gi_wE2OpddiGZjgUn7LJostc28HAoI5ayqMteOQ0B7wYcA1LBYCcaK-qNBYX37njl9RX0WtAZihdkjC1n-TtEQYsTkecgGar0NFgOwPRDcQ==" method="POST" novalidate>
+<p class="nlask">Rentre ton adresse e-mail pour t’inscrire à la newsletter :</p>
+<div class="nlrow"><label class="nlhp" for="nlemail">Ton adresse e-mail pour t’inscrire à la newsletter</label><input id="nlemail" type="email" name="EMAIL" autocomplete="email" placeholder="Ton adresse e-mail" required><button class="nlbtn" type="submit">Je le veux !</button></div>
+<label class="nlok"><input type="checkbox" id="nlconsent" required><span>J’accepte de recevoir le guide de l’astrolabe et la lettre d’information de LEX par e-mail. Je peux me désinscrire à tout moment, avec le lien présent dans chaque e-mail.</span></label>
+<input class="nlhp" type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
+<input type="hidden" name="locale" value="fr"><input type="hidden" name="html_type" value="simple">
+<p class="nlsmall"><strong>Tu as moins de 15 ans ?</strong> Demande à un parent de t’inscrire avec son adresse.<br>Seule ton adresse e-mail est demandée. Tu recevras d’abord un e-mail pour confirmer ton inscription : sans cette confirmation, rien n’est envoyé. Adresse gérée par LEX avec Brevo (serveurs dans l’Union européenne), jamais vendue ni partagée. <a href="confidentialite.html#newsletter">En savoir plus</a>.</p>
+<p class="nlmsg" id="nlmsg" role="status" aria-live="polite"></p>
+</form></div></div></section>
+<script>
+{
+ const f=document.getElementById('nlform'),m=document.getElementById('nlmsg'),b=f.querySelector('button');
+ const say=(t,ok)=>{m.textContent=t;m.className='nlmsg '+(ok?'ok':'err')};
+ f.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const em=f.EMAIL.value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){say('Vérifie ton adresse e-mail : elle semble incomplète.');f.EMAIL.focus();return}
+  if(!document.getElementById('nlconsent').checked){say('Coche la case pour accepter de recevoir le guide et la lettre de LEX.');return}
+  if(f.email_address_check.value){return}
+  b.disabled=true;
+  try{
+   const r=await fetch(f.action+'?isAjax=1',{method:'POST',body:new FormData(f)});
+   const j=await r.json().catch(()=>({}));
+   if(r.ok&&j.success!==false){f.reset();say('Presque fini ! Ouvre l’e-mail que tu viens de recevoir et clique sur le lien pour confirmer. Le guide arrivera ensuite. (Regarde aussi dans les spams.)',true)}
+   else{say('Oups, l’inscription n’a pas marché. Réessaie dans un instant.')}
+  }catch(_){say('Oups, l’inscription n’a pas marché. Vérifie ta connexion et réessaie.')}
+  b.disabled=false;
+ });
+}
+</script>
+
 <section class="end band">
  <div class="wrap">
   <img src="https://lh3.googleusercontent.com/d/18rx1rwz3mAYeAmbUI2qeelnAIEpjI6FU" alt="Le Professeur Lex, bras levés de joie" loading="lazy">
