@@ -60,7 +60,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 let villes=[],v={nom:'Paris',code:'FR',lat:48.85,lon:2.35,tz:'Europe/Paris'},trouve=[],actif=-1;
 const options=()=>({prieres:$('prieres').checked,angle:+$('angle').value,ombre:+$('ombre').value,style:document.querySelector('[name=style]:checked').value});
 function montrer(){const o=options();$('plus').hidden=!o.prieres;$('nomvue').textContent='Le tympan de '+v.nom;$('papier').replaceChildren(enSVG(tympan(v,o),'Tympan de '+v.nom));
-  $('infoville').textContent=pays.of(v.code)+', latitude '+v.lat.toFixed(1).replace('.',',')+'°.'+(o.prieres?' La Mecque est '+QUART(Calcul.mecque(v.lat,v.lon))+'.':'');$('etat').textContent='';$('contenu').textContent='Ton guide : '+(o.prieres?23:21)+' pages. La construction, les pièces à découper, l’utilisation et les réponses pour '+v.nom+(o.prieres?', plus les lignes des anciens.':'.')}
+  $('infoville').textContent=pays.of(v.code)+', latitude '+lat1(v)+'.'+(o.prieres?' La Mecque est '+QUART(Calcul.mecque(v.lat,v.lon))+'.':'');$('etat').textContent='';$('contenu').textContent='Ton guide : '+(o.prieres?23:21)+' pages. La construction, les pièces à découper, l’utilisation et les réponses pour '+v.nom+(o.prieres?', plus les lignes des anciens.':'.')}
 const fermer=()=>{$('liste').hidden=true;$('ville').setAttribute('aria-expanded','false');actif=-1};
 function choisir(x){v={nom:x[0],code:x[1],lat:x[2],lon:x[3],tz:x[4]};$('ville').value=x[0];fermer();montrer()}
 function chercher(){const t=simple($('ville').value.trim());if(t.length<2)return fermer();const d=[],m=[];for(const x of villes){const n=x[5];if(n.startsWith(t))d.push(x);else if(n.includes(' '+t))m.push(x);if(d.length>=8)break}
@@ -70,7 +70,7 @@ $('ville').addEventListener('input',chercher);$('ville').addEventListener('focus
 $('ville').addEventListener('keydown',e=>{if($('liste').hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();actif=(actif+(e.key==='ArrowDown'?1:-1)+trouve.length)%trouve.length;[...$('liste').children].forEach((l,i)=>l.setAttribute('aria-selected',i===actif));$('ville').setAttribute('aria-activedescendant','o'+actif)}
   else if(e.key==='Enter'){e.preventDefault();if(trouve[actif])choisir(trouve[actif])}else if(e.key==='Escape')fermer()});
 $('form').addEventListener('submit',e=>e.preventDefault());$('form').addEventListener('change',e=>{if(e.target.id!=='ville')montrer()});
-$('obtenir').onclick=async()=>{const b=$('obtenir');b.disabled=true;$('etat').textContent='Lex prépare ton guide… Il pèse environ 4 Mo.';await new Promise(r=>setTimeout(r,30));
+$('obtenir').onclick=async()=>{const b=$('obtenir');b.disabled=true;$('etat').textContent='Lex prépare ton guide… Il pèse environ '+(sud(v)?5:4)+' Mo.';await new Promise(r=>setTimeout(r,30));
   try{const d=await creerPDF(v,options()),nom='Astrolabe de Lex - '+v.nom.replace(/[^\p{L}\d _-]/gu,'')+'.pdf';
     {const a=document.createElement('a');a.href=URL.createObjectURL(d);a.download=nom;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};$('etat').textContent='C’est prêt ! Ouvre le PDF, lis les 8 premières pages, puis imprime les pièces à 100 %.'}
   catch(e){console.error(e);$('etat').textContent='Le PDF n’a pas été enregistré. Réessaie, ou ouvre cette page sur un ordinateur.'}b.disabled=false};

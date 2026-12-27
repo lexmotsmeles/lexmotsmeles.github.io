@@ -5,13 +5,14 @@ const hm=(h,pas=5)=>{if(h===null)return'–';const m=Calcul.mod(Math.round(h*60/
 const duree=a=>a>=60?Math.floor(a/60)+' h'+(a%60?' '+String(a%60).padStart(2,'0'):''):a+' min';
 const plus=m=>{const r=Math.round(m/5)*5;return r===0?'rien':(r<0?'enlève ':'ajoute ')+duree(Math.abs(r))};
 const QUART=q=>['au nord','au nord-est','à l’est','au sud-est','au sud','au sud-ouest','à l’ouest','au nord-ouest'][Math.round(q/45)%8];
-const lat1=v=>v.lat.toFixed(1).replace('.',',')+'° N';
+const sud=v=>v.lat<0;
+const lat1=v=>Math.abs(v.lat).toFixed(1).replace('.',',')+(sud(v)?'° S':'° N');
 const K={fond:'#fffaf0',or:'#d9a441',violet:'#5a2d91',orange:'#e5533d',encre:'#1f1a17',pied:'#8a6d3f',tete:'#efe3ff',raie:'#fbf3e0',trait:'#b9a47a'};
 
 function pagesVille(v,o){
   const d=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
   for(const[f,s,p]of[['n','normal',POLICE_N],['b','bold',POLICE_B]]){d.addFileToVFS(f+'.ttf',p);d.addFont(f+'.ttf','Dv',s)}d.addFileToVFS('l.ttf',POLICE_L);d.addFont('l.ttf','Lil','normal');
-  const an=new Date().getFullYear(),date=(m,j)=>new Date(Date.UTC(an,m-1,j,12));let y=0;
+  const Z=sud(v),an=new Date().getFullYear(),date=(m,j)=>new Date(Date.UTC(an,m-1,j,12));let y=0;
   const ecrire=(t,x,yy,s=10,g=false,c=K.encre,l=0)=>{d.setFont('Dv',g?'bold':'normal');d.setFontSize(s);d.setTextColor(c);const q=l?d.splitTextToSize(t,l):[t];d.text(q,x,yy,{lineHeightFactor:1.35});return yy+q.length*s*1.35*25.4/72};
   const titre=(t,yy,s=24,c=K.violet)=>{d.setFont('Lil','normal');d.setFontSize(s);const w=d.getTextWidth(t);if(w>181)d.setFontSize(s*181/w);d.setTextColor(c);d.text(t,14.5,yy)};
   const cadre=(pied)=>{d.setFillColor(K.fond);d.rect(0,0,210,297,'F');d.setDrawColor(K.or);d.setLineWidth(.56);d.roundedRect(6.5,6.5,197,284,3.5,3.5,'S');d.setFont('Dv','normal');d.setFontSize(7.5);d.setTextColor(K.pied);d.text('Fabrique ton astrolabe · LEX – Mots mêlés · '+pied,105,287.6,{align:'center'})};
@@ -23,12 +24,12 @@ function pagesVille(v,o){
   // A. le tympan, taille réelle (fiche 1, page 10)
   d.setFont('Dv','normal');d.setFontSize(7.5);d.setTextColor('#555555');d.text('fiche 1 : la construction · page 10 sur 12',195,7.4,{align:'right'});
   {const t='2 · Le tympan : '+v.nom+' ('+lat1(v)+')';d.setFont('Dv','bold');d.setFontSize(16);const w=d.getTextWidth(t);ecrire(t,15,16,w>180?16*180/w:16,true,'#000000')}
-  ecrire('À coller sur carton et découper sur le trait rouge. À fixer sur la mère, le mot SUD du côté de l’anneau.',15,22.5,8.5,false,'#555555');
+  ecrire('À coller sur carton et découper sur le trait rouge. À fixer sur la mère, le mot '+(Z?'NORD':'SUD')+' du côté de l’anneau.',15,22.5,8.5,false,'#555555');
   enPDF(d,tympan(v,o),105,o.prieres?115:140);y=o.prieres?196:222;
   if(o.prieres){const S=STYLES[o.style],lg=(c,w,t,m)=>{d.setDrawColor(c);d.setLineWidth(w);d.setLineDashPattern(t||[],0);d.line(20,y-1.2,34,y-1.2);d.setLineDashPattern([],0);y=ecrire(m,38,y,9,false,'#222222',155)+1.6},q=Calcul.mecque(v.lat,v.lon);
     lg(S.mecque,.8,null,'La Mecque : l’astre posé sur cette ligne est dans sa direction, '+QUART(q)+' ('+Math.round(q)+'° depuis le nord).');
     lg(S.mecque,.4,[1.2,1.2],'La direction opposée : La Mecque est alors dans ton dos.');
-    lg(S.aube,.55,[2.2,1.1],'L’aube (à gauche) et la nuit (à droite) : le Soleil est à '+o.angle+'° sous l’horizon.');
+    lg(S.aube,.55,[2.2,1.1],(Z?'L’aube (à droite) et la nuit (à gauche)':'L’aube (à gauche) et la nuit (à droite)')+' : le Soleil est à '+o.angle+'° sous l’horizon.');
     lg(S.asr,.55,[.5,.9],'L’après-midi : depuis midi, l’ombre d’un bâton a grandi de '+(o.ombre===2?'deux fois ':'')+'sa hauteur.')}
   else{d.setFont('Dv','normal');d.setFontSize(8.5);d.setTextColor('#555555');d.text(o.style==='eco'?'En bleu clair : le ciel que tu vois. En blanc : le ciel caché sous la Terre.':'En doré : le ciel que tu vois. En bleu : le ciel caché sous la Terre.',105,y,{align:'center'})}
   d.setDrawColor('#000000');d.setLineWidth(.4);d.line(15,272,65,272);for(let i=0;i<=5;i++)d.line(15+i*10,270.6,15+i*10,273.4);
@@ -42,9 +43,11 @@ function pagesVille(v,o){
   table(14.5,[['Le 1er',35],['Lever du Soleil',43],['Coucher du Soleil',43],['Pour ta montre',60]],H.map((h,i)=>[MOIS[i],hm(h.lever),hm(h.coucher),plus(h.ajout)]));
   y=ecrire('Ton pays change d’heure pendant le mois ? Après le changement, prends la ligne du mois suivant.',14.5,y+5,8.8,false,'#555555',181)+7;
   titre('Les exemples de la fiche, dans ta ville',y,18);y+=5;
-  const n=heures(v,date(12,25),o),e=heures(v,date(6,21),o),r=Calcul.rigel22(v,an),m=(h)=>h===null?'–':hm(h+n.ajout/60);
-  table(14.5,[['L’exemple',85],['Heure du Soleil',48],['Heure de ta montre',48]],[['Le lever, le 25 décembre',hm(n.lever),m(n.lever)],['Le coucher, le 25 décembre',hm(n.coucher),m(n.coucher)],['Rigel à 22°, côté Est, le 25 décembre',r===null?'jamais si haut':hm(r),r===null?'–':m(r)],['Le lever, le 21 juin',hm(e.lever),hm(e.lever+e.ajout/60)],['Le coucher, le 21 juin',hm(e.coucher),hm(e.coucher+e.ajout/60)]],6.6);
+  const n=heures(v,date(12,25),o),e=heures(v,date(6,21),o),r=Z?Calcul.sirius(v,an,22):Calcul.rigel22(v,an),m=(h)=>h===null?'–':hm(h+n.ajout/60);
+  table(14.5,[['L’exemple',85],['Heure du Soleil',48],['Heure de ta montre',48]],[['Le lever, le 25 décembre',hm(n.lever),m(n.lever)],['Le coucher, le 25 décembre',hm(n.coucher),m(n.coucher)],[(Z?'Sirius':'Rigel')+' à 22°, côté Est, le 25 décembre',r===null?'jamais si haut':hm(r),r===null?'–':m(r)],['Le lever, le 21 juin',hm(e.lever),hm(e.lever+e.ajout/60)],['Le coucher, le 21 juin',hm(e.coucher),hm(e.coucher+e.ajout/60)]],6.6);
   y+=7;boite('Le savais-tu ?','Le Soleil ne se lève pas partout au même moment. Dans un même pays, toutes les montres ont la même heure, mais le Soleil se lève d’abord dans les villes de l’est. Un quart d’heure d’écart avec ta montre ? C’est normal : ton astrolabe est en carton.');
+  // de 0 à 10° nord : guide du nord, mais l'étoile Polaire y est trop basse
+  if(!Z&&v.lat<10){const p=Math.round(v.lat);boite('Tu habites près de l’équateur','Chez toi, l’étoile Polaire est très basse : '+(p<1?'elle touche presque l’horizon':'à '+p+'° au-dessus de l’horizon')+'. On la voit mal. Pour le test du ciel (page 9), fais plutôt la mission 3 avec une autre étoile. Tu trouves l’heure de ta montre, à 15 minutes près ? Ton astrolabe est juste ! Pour trouver le sud (page 6), regarde où le Soleil se couche, c’est à peu près l’ouest. Mets-le à ta droite : tu regardes vers le sud.')}
 
   // C. le supplément : les lignes des anciens
   if(o.prieres){
@@ -52,19 +55,19 @@ function pagesVille(v,o){
     y=ecrire('Il y a plus de mille ans, des savants ont ajouté des lignes à l’astrolabe. Les tiennes sont sur ton tympan. Voici comment les lire.',14.5,38,10.4,false,K.encre,181)+6;
     const bloc=(t,l)=>{titre(t,y,16);y+=7.5;l.forEach((s,i)=>{d.setDrawColor(K.encre);d.setFillColor('#ffffff');d.setLineWidth(.35);d.circle(18,y-1.3,2.9,'FD');d.setFont('Dv','bold');d.setFontSize(9);d.setTextColor(K.encre);d.text(String(i+1),18,y-.1,{align:'center'});y=ecrire(s,24,y,10.2,false,K.encre,171)+2.4});y+=5};
     bloc('Trouve la direction de La Mecque',['Trouve la date du jour sur le chemin du Soleil.','Tourne l’araignée : amène la date du jour sur la ligne verte pleine.','Pose la règle sur la date du jour et lis l’heure du Soleil. La page 5 te donne l’heure de ta montre.','À cette heure-là, dehors, tourne le dos au Soleil et regarde ton ombre. La Mecque est à l’opposé de ton ombre. Ne regarde jamais le Soleil en face !','La nuit, une étoile fait pareil : quand son point touche la ligne verte, elle est dans la direction de La Mecque.']);
-    bloc('Trouve l’heure des prières',['L’aube : amène la date du jour sur la ligne violette, à gauche. Pose la règle et lis l’heure.','Midi : c’est XII, quand le Soleil est au plus haut. L’heure de la prière commence juste après.','L’après-midi : amène la date du jour sur la ligne orange en pointillé, à droite.','Le coucher : amène la date du jour sur l’horizon, à droite.','La nuit : amène la date du jour sur la ligne violette, à droite.']);
+    bloc('Trouve l’heure des prières',['L’aube : amène la date du jour sur la ligne violette, à '+(Z?'droite':'gauche')+'. Pose la règle et lis l’heure.','Midi : c’est XII, quand le Soleil est au plus haut. L’heure de la prière commence juste après.','L’après-midi : amène la date du jour sur la ligne orange en pointillé, à '+(Z?'gauche':'droite')+'.','Le coucher : amène la date du jour sur l’horizon, à '+(Z?'gauche':'droite')+'.','La nuit : amène la date du jour sur la ligne violette, à '+(Z?'gauche':'droite')+'.']);
     boite('À savoir','Ces lignes montrent la méthode des anciens. Un astrolabe en papier se trompe de quelques minutes, et le calcul de l’aube et de la nuit change selon les pays. Pour prier, suis les horaires de ta mosquée.');
     d.addPage();cadre('supplément · page 2 sur 2');titre('Vérifie tes lignes',21,25);titre(v.nom+' · heures du Soleil, le 1er du mois',29,14,K.orange);y=36;let vide=false,opp=false;
     table(14.5,[['Le 1er',35],['Aube',29],['La Mecque',38],['Après-midi',36],['Coucher',22],['Nuit',21]].map((c,i)=>i===4?['Coucher',22]:c),H.map((h,i)=>{let q=hm(h.mecque);if(h.mecque===null&&h.oppose!==null){q=hm(h.oppose)+' *';opp=true}if(q==='–'||h.aube===null)vide=true;return[MOIS[i],hm(h.aube),q,hm(h.asr),hm(h.coucher),hm(h.nuit)]}));y+=6;
     if(opp)y=ecrire('* À cette heure-là, le Soleil est dans la direction opposée : La Mecque est du côté de ton ombre.',14.5,y,9.6,false,K.encre,181)+3;
-    if(vide)y=ecrire('– Ce jour-là, le Soleil ne touche pas cette ligne. En été, dans les pays du nord, il ne descend pas assez bas pendant la nuit. En hiver, il se lève parfois après la direction de La Mecque : sers-toi alors d’une étoile.',14.5,y,9.6,false,K.encre,181)+3;
+    if(vide)y=ecrire(Z?'– Ce jour-là, le Soleil ne touche pas cette ligne. En été, loin de l’équateur, il ne descend pas assez bas pendant la nuit. Et certains jours, il ne passe pas dans la direction de La Mecque : sers-toi alors d’une étoile.':'– Ce jour-là, le Soleil ne touche pas cette ligne. En été, dans les pays du nord, il ne descend pas assez bas pendant la nuit. En hiver, il se lève parfois après la direction de La Mecque : sers-toi alors d’une étoile.',14.5,y,9.6,false,K.encre,181)+3;
     y=ecrire('Ce sont des heures du Soleil. Pour ta montre, regarde la page 5 de la fiche 2.',14.5,y,9.6,false,K.encre,181)}
   return d.output('arraybuffer')}
 
-let base=null;
+const bases={};
 async function creerPDF(v,o){
   const{PDFDocument}=window.PDFLib;
-  base=base||fetch('guide.pdf').then(r=>{if(!r.ok)throw Error('guide '+r.status);return r.arrayBuffer()});base.catch(()=>{base=null});
+  const nomG=sud(v)?'guide-sud.pdf':'guide.pdf',base=bases[nomG]=bases[nomG]||fetch(nomG).then(r=>{if(!r.ok)throw Error('guide '+r.status);return r.arrayBuffer()});base.catch(()=>{delete bases[nomG]});
   const[g,s]=await Promise.all([base.then(b=>PDFDocument.load(b)),PDFDocument.load(pagesVille(v,o))]),f=await PDFDocument.create();
   const n=s.getPageCount(),eco=o.style==='eco',G=await f.copyPages(g,g.getPageIndices()),S=await f.copyPages(s,s.getPageIndices());
   // fiche 1 : 8 pages, mère, tympan, araignée, règle ; fiche 2 : pages 1 à 9 (la 5 est celle de la ville) ; puis le supplément

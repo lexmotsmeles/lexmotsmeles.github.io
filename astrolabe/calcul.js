@@ -26,5 +26,7 @@ function heures(v,date,o){const{dec,eq}=soleil(date),h=(a)=>angleHoraire(v.lat,d
   return{dec,lever:t(h(0),-1),coucher:t(h(0),1),aube:t(h(-o.angle),-1),nuit:t(h(-o.angle),1),asr:t(h(hauteurAsr(v.lat,dec,o.ombre)),1),mecque:t(m,1),oppose:t(op,1),ajout:decalage(v.tz,date)-4*v.lon-eq}}
 // Heure du Soleil quand Rigel est à 22° de haut, côté Est (l'exemple de la fiche 2, le soir du 25 décembre)
 function rigel22(v,an){const h=angleHoraire(v.lat,-8.202,22);if(h===null)return null;const s=soleil(new Date(Date.UTC(an,11,25,20)));return mod(12+(78.634-h-s.ra)/15,24)}
-const Calcul={rigel22,D,EPS,R,RE,RK,mod,point,hauteur,versEquatorial,mecque,hauteurAsr,soleil,heures};
+// L'exemple des fiches du sud : Sirius à « haut » degrés, côté Est, le soir du 25 décembre (22° dans la fiche française, 32° dans la fiche anglaise)
+function sirius(v,an,haut){const h=angleHoraire(v.lat,-16.716,haut);if(h===null)return null;const s=soleil(new Date(Date.UTC(an,11,25,16)));return mod(12+(101.287-h-s.ra)/15,24)}
+const Calcul={sirius,rigel22,D,EPS,R,RE,RK,mod,point,hauteur,versEquatorial,mecque,hauteurAsr,soleil,heures};
 if(typeof module!=='undefined')module.exports=Calcul;
