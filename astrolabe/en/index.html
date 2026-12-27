@@ -60,7 +60,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 let villes=[],v={nom:'London',code:'GB',lat:51.51,lon:-.13,tz:'Europe/London'},trouve=[],actif=-1;
 const options=()=>({prieres:$('prieres').checked,angle:+$('angle').value,ombre:+$('ombre').value,style:document.querySelector('[name=style]:checked').value});
 function montrer(){const o=options();$('plus').hidden=!o.prieres;$('nomvue').textContent='The plate for '+v.nom;$('papier').replaceChildren(enSVG(tympan(v,o),'Plate for '+v.nom));
-  $('infoville').textContent=pays.of(v.code)+', latitude '+v.lat.toFixed(1)+'°.'+(o.prieres?' Mecca is '+QUART(Calcul.mecque(v.lat,v.lon))+'.':'');$('etat').textContent='';$('contenu').textContent='Your guide: '+(o.prieres?23:21)+' pages. How to build it, the parts to cut out, how to use it and the answers for '+v.nom+(o.prieres?', plus the lines of long ago.':'.')}
+  $('infoville').textContent=pays.of(v.code)+', latitude '+lat1(v)+'.'+(o.prieres?' Mecca is '+QUART(Calcul.mecque(v.lat,v.lon))+'.':'');$('etat').textContent='';$('contenu').textContent='Your guide: '+(o.prieres?23:21)+' pages. How to build it, the parts to cut out, how to use it and the answers for '+v.nom+(o.prieres?', plus the lines of long ago.':'.')}
 const fermer=()=>{$('liste').hidden=true;$('ville').setAttribute('aria-expanded','false');actif=-1};
 function choisir(x){v={nom:x[0],code:x[1],lat:x[2],lon:x[3],tz:x[4]};$('ville').value=x[0];fermer();montrer()}
 function chercher(){const t=simple($('ville').value.trim());if(t.length<2)return fermer();const d=[],m=[];for(const x of villes){const n=x[5];if(n.startsWith(t))d.push(x);else if(n.includes(' '+t))m.push(x);if(d.length>=8)break}
@@ -70,7 +70,7 @@ $('ville').addEventListener('input',chercher);$('ville').addEventListener('focus
 $('ville').addEventListener('keydown',e=>{if($('liste').hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();actif=(actif+(e.key==='ArrowDown'?1:-1)+trouve.length)%trouve.length;[...$('liste').children].forEach((l,i)=>l.setAttribute('aria-selected',i===actif));$('ville').setAttribute('aria-activedescendant','o'+actif)}
   else if(e.key==='Enter'){e.preventDefault();if(trouve[actif])choisir(trouve[actif])}else if(e.key==='Escape')fermer()});
 $('form').addEventListener('submit',e=>e.preventDefault());$('form').addEventListener('change',e=>{if(e.target.id!=='ville')montrer()});
-$('obtenir').onclick=async()=>{const b=$('obtenir');b.disabled=true;$('etat').textContent='Lex is preparing your guide… It is about 4 MB.';await new Promise(r=>setTimeout(r,30));
+$('obtenir').onclick=async()=>{const b=$('obtenir');b.disabled=true;$('etat').textContent='Lex is preparing your guide… It is about '+(sud(v)?5:4)+' MB.';await new Promise(r=>setTimeout(r,30));
   try{const d=await creerPDF(v,options()),nom='Lex Astrolabe - '+v.nom.replace(/[^\p{L}\d _-]/gu,'')+'.pdf';
     {const a=document.createElement('a');a.href=URL.createObjectURL(d);a.download=nom;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};$('etat').textContent='Ready! Open the PDF, read the first 8 pages, then print the parts at 100%.'}
   catch(e){console.error(e);$('etat').textContent='The PDF was not saved. Try again, or open this page on a computer.'}b.disabled=false};
