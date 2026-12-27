@@ -4,10 +4,22 @@ const MOIS=['January','February','March','April','May','June','July','August','S
 const hm=(h,pas=5)=>{if(h===null)return'–';const m=Calcul.mod(Math.round(h*60/pas)*pas,1440);const u=Math.floor(m/60);return(u%12||12)+':'+String(m%60).padStart(2,'0')+(u<12?' am':' pm')};
 const duree=a=>a>=60?Math.floor(a/60)+' h'+(a%60?' '+a%60+' min':''):a+' min';
 const plus=m=>{const r=Math.round(m/5)*5;return r===0?'nothing':(r<0?'take away ':'add ')+duree(Math.abs(r))};
+const VENT=['north','north-east','east','south-east','south','south-west','west','north-west'],heureMontre=t=>(Math.floor(t)%12||12)+(t%1?':30':'')+' pm';
 const QUART=q=>['in the north','in the north-east','in the east','in the south-east','in the south','in the south-west','in the west','in the north-west'][Math.round(q/45)%8];
 const sud=v=>v.lat<0;
 const lat1=v=>Math.abs(v.lat).toFixed(1)+(sud(v)?'° S':'° N');
 const K={fond:'#fffaf0',or:'#d9a441',violet:'#5a2d91',orange:'#e5533d',encre:'#1f1a17',pied:'#8a6d3f',tete:'#efe3ff',raie:'#fbf3e0',trait:'#b9a47a'};
+
+// Les étoiles à chercher, mois par mois, dans la ville choisie (fiche 2, page 6). Seulement des étoiles de l'araignée, expliquées par les dessins de la page.
+const CIEL={'Rigel':[78.63,-8.2],'Betelgeuse':[88.79,7.41],'Sirius':[101.29,-16.72],'Arcturus':[213.92,19.18],'Vega':[279.23,38.78],'Altair':[297.7,8.87],'Deneb':[310.36,45.28],'Acrux':[186.65,-63.1],'Rigil Kentaurus':[219.9,-60.83]};
+const CHOIX=z=>z?['Sirius','Acrux','Altair','Rigel','Rigil Kentaurus','Betelgeuse']:['Rigel','Arcturus','Altair','Vega','Betelgeuse'];
+// Le 15 du mois : la première demi-heure de nuit (à partir de 19 h) où une étoile est bien placée pour viser, entre 2 et 6 poings
+function etoilesDuSoir(v,an){let avant='';return Array.from({length:12},(_,m)=>{const j=new Date(Date.UTC(an,m,15,12)),s=soleil(j),aj=(decalage(v.tz,j)-4*v.lon-s.eq)/60;
+  const ciel=(t,large)=>{const h=15*(t-aj-12),a=(ra,de)=>versHorizon(v.lat,de,h+s.ra-ra);return{nuit:versHorizon(v.lat,s.dec,h)[0]<=-7,vues:[...CHOIX(v.lat<0),...(large&&v.lat>=0?['Deneb']:[])].map((n,i)=>[n,...a(...CIEL[n]),i])}};
+  for(const[bas,haut,large]of[[20,62,0],[15,72,1]]){let deb=null;for(let t=19;t<=23.5;t+=.5){const c=ciel(t,large);if(!c.nuit)continue;if(deb===null)deb=t;if(t>Math.max(22.5,deb))break;
+    const q=c.vues.filter(x=>x[1]>=bas&&x[1]<=haut);if(!q.length)continue;
+    const note=x=>Math.abs(x[1]-38)+x[3]*3-(x[0]===avant?12:0);q.sort((a,b)=>note(a)-note(b));avant=q[0][0];return{nom:avant,t,haut:q[0][1],az:q[0][2]}}
+   if(deb===null)return null}return{nom:null}})}
 
 function pagesVille(v,o){
   const d=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
@@ -16,8 +28,8 @@ function pagesVille(v,o){
   const ecrire=(t,x,yy,s=10,g=false,c=K.encre,l=0)=>{d.setFont('Dv',g?'bold':'normal');d.setFontSize(s);d.setTextColor(c);const q=l?d.splitTextToSize(t,l):[t];d.text(q,x,yy,{lineHeightFactor:1.35});return yy+q.length*s*1.35*25.4/72};
   const titre=(t,yy,s=24,c=K.violet)=>{d.setFont('Lil','normal');d.setFontSize(s);const w=d.getTextWidth(t);if(w>181)d.setFontSize(s*181/w);d.setTextColor(c);d.text(t,14.5,yy)};
   const cadre=(pied)=>{d.setFillColor(K.fond);d.rect(0,0,210,297,'F');d.setDrawColor(K.or);d.setLineWidth(.56);d.roundedRect(6.5,6.5,197,284,3.5,3.5,'S');d.setFont('Dv','normal');d.setFontSize(7.5);d.setTextColor(K.pied);d.text('Make your astrolabe · LEX – Word Search · '+pied,105,287.6,{align:'center'})};
-  const table=(x0,cols,lignes,h=6.1)=>{const lw=cols.reduce((a,c)=>a+c[1],0),haut=y;d.setFillColor(K.tete);d.rect(x0,y,lw,h+.8,'F');let x=x0;for(const[t,w]of cols){d.setFont('Dv','bold');d.setFontSize(8.6);d.setTextColor(K.encre);d.text(t,x+w/2,y+h*.7+.3,{align:'center'});x+=w}y+=h+.8;
-    lignes.forEach((l,i)=>{d.setFillColor(i%2?K.raie:'#ffffff');d.rect(x0,y,lw,h,'F');x=x0;l.forEach((t,j)=>{d.setFont('Dv',j?'normal':'bold');d.setFontSize(9);d.setTextColor(K.encre);d.text(t,x+cols[j][1]/2,y+h*.68,{align:'center'});x+=cols[j][1]});y+=h});
+  const table=(x0,cols,lignes,h=6.1,t0=9)=>{const lw=cols.reduce((a,c)=>a+c[1],0),haut=y;d.setFillColor(K.tete);d.rect(x0,y,lw,h+.8,'F');let x=x0;for(const[t,w]of cols){d.setFont('Dv','bold');d.setFontSize(t0-.4);d.setTextColor(K.encre);d.text(t,x+w/2,y+h*.7+.3,{align:'center'});x+=w}y+=h+.8;
+    lignes.forEach((l,i)=>{d.setFillColor(i%2?K.raie:'#ffffff');d.rect(x0,y,lw,h,'F');x=x0;l.forEach((t,j)=>{d.setFont('Dv',j?'normal':'bold');d.setFontSize(t0);d.setTextColor(K.encre);d.text(t,x+cols[j][1]/2,y+h*.68,{align:'center'});x+=cols[j][1]});y+=h});
     d.setDrawColor(K.trait);d.setLineWidth(.2);x=x0;for(let i=0;i<=cols.length;i++){d.line(x,haut,x,y);if(cols[i])x+=cols[i][1]}for(let i=0;i<=lignes.length;i++)d.line(x0,y-i*h,x0+lw,y-i*h);d.line(x0,haut,x0+lw,haut)};
   const boite=(t,texte)=>{d.setFont('Dv','normal');d.setFontSize(9.6);const q=d.splitTextToSize(texte,170),h=12+q.length*4.6;d.setFillColor('#fff1c2');d.setDrawColor(K.encre);d.setLineWidth(.4);d.roundedRect(14.5,y,181,h,2.5,2.5,'FD');d.setFont('Lil','normal');d.setFontSize(12.5);d.setTextColor(K.encre);d.text(t,19,y+6.6);d.setFont('Dv','normal');d.setFontSize(9.6);d.text(q,19,y+12,{lineHeightFactor:1.35});y+=h+6};
 
@@ -62,15 +74,20 @@ function pagesVille(v,o){
     if(opp)y=ecrire('* At that time, the Sun is in the opposite direction: Mecca is on the same side as your shadow.',14.5,y,9.6,false,K.encre,181)+3;
     if(vide)y=ecrire(Z?'– On that day, the Sun does not touch this line. In summer, far from the equator, it does not go low enough at night. And on some days, it does not pass the direction of Mecca: use a star instead.':'– On that day, the Sun does not touch this line. In summer, in northern countries, it does not go low enough at night. In winter, it sometimes rises after passing the direction of Mecca: use a star instead.',14.5,y,9.6,false,K.encre,181)+3;
     y=ecrire('These are Sun times. For your watch, see page 5 of part 2.',14.5,y,9.6,false,K.encre,181)}
+  // D. le tableau des étoiles : une page transparente, posée ensuite sur la page 6 de la fiche 2 (toujours la dernière page ici)
+  d.addPage();{const E=etoilesDuSoir(v,an),L=E.map((e,i)=>e&&e.nom?[MOIS[i],e.nom,heureMontre(e.t),VENT[Math.round(e.az/45)%8],Math.round(e.haut/10)+' fists']:[MOIS[i],'–','–','–','–']),c=[['Month',19.8],['Star',23.4],['Time',15.4],['Where?',18.2],['Height',12.2]];
+    for(const k of[0,6]){y=62.4;table(k?106.5:14.5,c,L.slice(k,k+6),5.6,8.2)}
+    if(E.includes(null))ecrire('– : that month, the night is not dark enough.',14.5,y+3.4,7.2,false,'#555555')}
   return d.output('arraybuffer')}
 
 const bases={};
 async function creerPDF(v,o){
   const{PDFDocument}=window.PDFLib;
-  const nomG=sud(v)?'guide-sud.pdf':'guide.pdf',base=bases[nomG]=bases[nomG]||fetch(nomG).then(r=>{if(!r.ok)throw Error('guide '+r.status);return r.arrayBuffer()});base.catch(()=>{delete bases[nomG]});
+  const nomG=sud(v)?'guide-sud.pdf':'guide.pdf',base=bases[nomG]=bases[nomG]||fetch(nomG+'?v=2').then(r=>{if(!r.ok)throw Error('guide '+r.status);return r.arrayBuffer()});base.catch(()=>{delete bases[nomG]});
   const[g,s]=await Promise.all([base.then(b=>PDFDocument.load(b)),PDFDocument.load(pagesVille(v,o))]),f=await PDFDocument.create();
-  const n=s.getPageCount(),eco=o.style==='eco',G=await f.copyPages(g,g.getPageIndices()),S=await f.copyPages(s,s.getPageIndices());
+  const n=s.getPageCount()-1,eco=o.style==='eco',G=await f.copyPages(g,g.getPageIndices()),S=await f.copyPages(s,s.getPageIndices());
   // fiche 1 : 8 pages, mère, tympan, araignée, règle ; fiche 2 : pages 1 à 9 (la 5 est celle de la ville) ; puis le supplément
   for(const p of[...G.slice(0,8),G[eco?19:8],S[0],G[eco?20:9],G[eco?21:10],...G.slice(11,15),S[1],...G.slice(15,19),...S.slice(2,n)])f.addPage(p);
+  {const[t]=await f.embedPdf(s,[n]);G[15].drawPage(t)}
   f.setTitle('Make your astrolabe – '+v.nom);f.setAuthor('LEX – Word Search');f.setLanguage('en');
   return new Blob([await f.save()],{type:'application/pdf'})}
